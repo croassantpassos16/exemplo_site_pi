@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Almoxarifado - ForFabio</title>
+
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #27ae60;
+            --orange: #e67e22;
+            --blue: #2980b9;
+            --danger: #e74c3c;
+            --bg: #f4f7f6;
+            --white: #ffffff;
+            --accent: #f1c40f;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--bg); color: #333; overflow-x: hidden; }
+
+        /* NAVBAR */
+        .navbar {
+            background: #2c3e50;
+            color: white;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 70px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .brand { font-size: 1.2rem; font-weight: bold; color: white; text-decoration: none; flex-shrink: 0; }
+        .brand span { color: #f1c40f; }
+
+        .nav-links { display: flex; gap: 5px; flex-wrap: wrap; }
+        .nav-links a { color: #ecf0f1; text-decoration: none; font-size: 13px; padding: 8px 12px; border-radius: 5px; transition: 0.3s; font-weight: 500; }
+        .nav-links a:hover { background: rgba(255, 255, 255, 0.1); color: #f1c40f; }
+        .nav-links a.ativo { background: #f1c40f; color: #2c3e50 !important; font-weight: bold; }
+
+        /* CONTAINER */
+        .container {
+            max-width: 1200px; margin: 20px auto;
+            background: var(--white); padding: 25px;
+            border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            width: 95%; 
+        }
+
+        h2 { color: var(--primary); border-left: 5px solid var(--orange); padding-left: 10px; }
+
+        /* FORM GRID */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            align-items: end;
+        }
+
+        .col-12 { grid-column: span 12; }
+        .col-6  { grid-column: span 6; }
+        .col-5  { grid-column: span 5; }
+        .col-4  { grid-column: span 4; }
+        .col-3  { grid-column: span 3; }
+        .col-2  { grid-column: span 2; }
+
+        .campo { display: flex; flex-direction: column; gap: 5px; justify-content: flex-end; height: 100%; }
+        label { font-size: 11px; font-weight: bold; color: #7f8c8d; text-transform: uppercase; }
+
+        input, select { padding: 12px; border: 1px solid #ddd; border-radius: 6px; outline: none; width: 100%; }
+        input:focus, select:focus { border-color: var(--orange); }
+        
+        .medidas-grupo { display: flex; gap: 8px; width: 100%; }
+        .medidas-grupo input { width: 100%; text-align: center; }
+
+        .btn-add {
+            background: var(--secondary); color: white; border: none;
+            padding: 12px; font-weight: bold; border-radius: 6px;
+            cursor: pointer; transition: 0.3s; height: 43px; width: 100%; margin-top: auto;
+        }
+        .btn-add:hover { background: #219a52; }
+
+        /* STATUS COLORS */
+        .sel-almoxarifado { background: #ffe5b4 !important; font-weight: bold; color: #d35400; }
+        .sel-producao     { background: #d1ecf1 !important; font-weight: bold; color: #0c5460; }
+        .sel-finalizado   { background: #d4edda !important; font-weight: bold; color: #155724; }
+        .sel-descartado   { background: #f8d7da !important; font-weight: bold; color: #721c24; }
+
+        .table-container { overflow-x: auto; border: 1px solid #eee; border-radius: 8px; margin-top: 10px; width: 100%; }
+        table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+        th { background: var(--orange); color: white; padding: 12px; text-transform: uppercase; font-size: 12px; }
+        td { padding: 12px; border-bottom: 1px solid #eee; font-size: 14px; }
+        
+        /* FIX: padronizar btn-view-eng para funcionar em <a> e <button> */
+        .btn-view-eng {
+            background: var(--blue); color: white !important; padding: 8px 12px;
+            border-radius: 4px; text-decoration: none; font-size: 12px;
+            font-weight: bold; border: none; cursor: pointer;
+            text-align: center; display: inline-block;
+        }
+        .btn-view-eng:hover { background: #1c5f8a; }
+
+        .dimensao-badge { background: #eee; padding: 4px 8px; border-radius: 4px; font-family: monospace; font-size: 13px; font-weight: bold; color: #333; }
+
+        .preview-container {
+            display: none;
+            flex-direction: column;
+            background: #e9ecef;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+            width: 100%;
+        }
+        
+        .preview-frame {
+            width: 100%;
+            height: 350px; 
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background: #fff;
+            margin-bottom: 10px;
+        }
+
+        /* MOBILE */
+        @media (max-width: 850px) {
+            /* Navbar mobile: logo em cima, links embaixo */
+            .navbar {
+                flex-direction: column;
+                padding: 10px 15px;
+                gap: 8px;
+            }
+            .nav-links {
+                justify-content: center;
+                width: 100%;
+            }
+            /* FIX: links menores no mobile para não quebrar linha */
+            .nav-links a {
+                font-size: 12px;
+                padding: 6px 8px;
+            }
+            
+            /* Form vira coluna única */
+            .form-grid { display: flex; flex-direction: column; gap: 15px; }
+
+            /* FIX: medidas empilhadas no mobile */
+            .medidas-grupo { flex-direction: column; gap: 10px; }
+
+            .btn-add { height: auto; padding: 15px; font-size: 16px; }
+            .preview-frame { height: 250px; }
+
+            /* Tabela vira cards */
+            .table-container { border: none; padding: 0; overflow-x: hidden; }
+            /* CORREÇÃO DO CORTE LATERAL: min-width: auto */
+            table, tbody, th, td, tr { display: block; width: 100%; min-width: auto !important; }
+            thead { display: none; }
+            
+            /* Card de cada item */
+            .card-item { 
+                background: white; 
+                padding: 20px; 
+                border-radius: 12px; 
+                box-shadow: 0 4px 15px rgba(0,0,0,0.08); 
+                border-left: 6px solid var(--orange); 
+                margin-bottom: 20px;
+                width: 100%;
+            }
+            .card-linha { 
+                display: flex; 
+                flex-direction: column; 
+                font-size: 14px; 
+                margin-bottom: 15px; 
+                align-items: flex-start;
+                border-bottom: 1px solid #f4f4f4;
+                padding-bottom: 10px;
+                width: 100%;
+            }
+            .card-linha:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+            
+            .card-linha strong { 
+                color: #7f8c8d; 
+                font-size: 11px; 
+                text-transform: uppercase; 
+                margin-bottom: 6px; 
+                letter-spacing: 0.5px;
+            }
+            .texto-destaque { font-weight: bold; color: #2c3e50; font-size: 15px; }
+            
+            /* FIX: botão de engenharia 100% no card */
+            .btn-view-eng { 
+                width: 100%; 
+                display: block !important;
+                padding: 14px; 
+                font-size: 14px;
+                text-align: center;
+                list-style: none;
+            }
+	    
+	
+            .input-mobile  { width: 100%; padding: 12px; font-size: 14px; border: 1px solid #ccc; border-radius: 6px; }
+            .select-mobile { width: 100%; padding: 12px; font-size: 14px; }
+
+            /* Garante que td dos cards não tenha padding/border extra */
+            td { padding: 0; border: none; }
+        }
+/* RODAPÉ PADRÃO FORFABIO */
+        .footer-forfabio {
+            text-align: center;
+            padding: 25px 20px;
+            font-size: 13px;
+            color: #95a5a6;
+            margin-top: 40px;
+            border-top: 1px solid #e2e8f0;
+            width: 100%;
+        }
+
+
+    </style>
+</head>
+
+<body>
+
+<nav class="navbar">
+    <a href="home.html" class="brand">For<span>Fabio</span> | Indústria 4.0</a>
+    <div class="nav-links">
+        <a href="home.html">Home</a>
+        <a href="pcp.html">PCP</a>
+        <a href="almoxarifado.html" class="ativo">Almox</a>
+        <a href="apontamento.html">Aponte</a>
+        <a href="producao.html">Prod</a>
+        <a href="engenharia.html">Eng</a>
+        <a href="qualidade.html">Quali</a>
+        <a href="gestao.html">Gestor</a>
+        <a href="#" onclick="logout()" style="color:#e74c3c; font-weight: bold;">Sair</a>
+    </div>
+</nav>
+
+<div class="container">
+    <h2>Controle de Materiais e Estoque</h2>
+    
+    <div class="form-grid">
+        <div class="campo col-12">
+            <label>Projeto da Engenharia</label>
+            <select id="newPeca" onchange="verificarMaterialEngenharia()">
+                <option value="">Aguardando projetos...</option>
+            </select>
+            
+            <div id="previewBox" class="preview-container">
+                <iframe id="framePreview" class="preview-frame"></iframe>
+                <button id="btnVerDesenhoForm" type="button" class="btn-view-eng" style="padding: 10px; font-size: 13px;" onclick="abrirArquivoDoFormulario()">🔍 Abrir PDF Completo</button>
+            </div>
+        </div>
+        
+        <div class="campo col-2">
+            <label>Qtd</label>
+            <input type="number" id="newQtd" value="1" min="1">
+        </div>
+        
+        <div class="campo col-5">
+            <label>Matéria-Prima</label>
+            <input type="text" id="newMat" placeholder="Aguardando seleção...">
+        </div>
+
+        <div class="campo col-5">
+            <label>Perfil da Peça Bruta</label>
+            <select id="perfilMaterial" onchange="mudarCamposMedida()">
+                <option value="cilindrico">🔴  Cilíndrico (Redondo)</option>
+                <option value="bloco">🟦 Bloco / Barra Quadrada</option>
+                <option value="chapa">📄 Chapa / Placa</option>
+                <option value="tubo">⭕ Tubo</option>
+                <option value="livre">✏️ Outro (Livre)</option>
+            </select>
+        </div>
+        
+        <div class="campo col-5" id="boxMedidas">
+            <label>Dimensões de Corte (mm)</label>
+            <div class="medidas-grupo">
+                <input type="number" id="dim1" placeholder="Ø Diâmetro (mm)">
+                <input type="number" id="dim2" placeholder="Comprimento L (mm)">
+            </div>
+        </div>
+        
+        <div class="campo col-4">
+            <label>Responsável</label>
+            <input type="text" id="newResp" readonly style="background: #eee;">
+        </div>
+        
+        <div class="campo col-3">
+            <button class="btn-add" onclick="adicionarNovaLinha()">➕ Lançar Estoque</button>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Qtd</th>
+                    <th>Projeto / Peça</th>
+                    <th>Material Físico</th>
+                    <th>Dimensões do Blank</th>
+                    <th>Data</th>
+                    <th>Resp</th>
+                    <th>Desenho</th>
+                    <th>Endereço / Posição</th>
+                    <th>Status</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody id="tabelaAlmox"></tbody>
+        </table>
+    </div>
+</div>
+<footer class="footer-forfabio">
+    ForFabio Enterprise © 2026
+</footer>
+<script>
+// 🔐 SEGURANÇA
+if (!localStorage.getItem('usuarioLogado')) { window.location.href = "login.html"; }
+
+document.getElementById('newResp').value = localStorage.getItem('nomeUsuarioLogado') || "Almoxarife";
+let dadosPecas = JSON.parse(localStorage.getItem("estoque")) || [];
+let currentPreviewUrl = null;
+
+
+let resizeTimer;
+window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(renderizarTabela, 200);
+});
+
+
+function carregarProjetosEngenharia() {
+    const select = document.getElementById("newPeca");
+    const desenhos = JSON.parse(localStorage.getItem("desenhos")) || [];
+    
+    select.innerHTML = '<option value="">Selecione a Peça da Engenharia...</option>';
+    if (desenhos.length === 0) {
+        select.innerHTML = '<option value="">Nenhum projeto cadastrado na Engenharia.</option>';
+        return;
+    }
+
+    desenhos.slice().reverse().forEach((d, idx) => {
+        const realIndex = desenhos.length - 1 - idx;
+        const opt = document.createElement("option");
+        opt.value = realIndex;
+        let statusIcon = d.statusAprovacao === 'APROVADO' ? '✅' : (d.statusAprovacao === 'REJEITADO' ? '❌' : '⏳');
+        opt.text = `${statusIcon} ${d.peca} (Rev ${d.rev})`;
+        select.appendChild(opt);
+    });
+}
+
+function verificarMaterialEngenharia() {
+    const select = document.getElementById("newPeca");
+    const matInput = document.getElementById("newMat");
+    const previewBox = document.getElementById("previewBox");
+    const framePreview = document.getElementById("framePreview");
+    const idx = select.value;
+
+    if (currentPreviewUrl) {
+        URL.revokeObjectURL(currentPreviewUrl);
+        currentPreviewUrl = null;
+    }
+
+    if (idx === "") {
+        matInput.value = ""; matInput.style.border = "1px solid #ddd";
+        previewBox.style.display = "none";
+        framePreview.src = ""; 
+        return;
+    }
+
+    const desenhos = JSON.parse(localStorage.getItem("desenhos")) || [];
+    const d = desenhos[idx];
+
+    if (d && d.material && d.material !== "Não informado") {
+        matInput.value = d.material;
+        matInput.style.border = "2px solid var(--secondary)";
+    } else {
+        matInput.value = ""; matInput.placeholder = "Digite manualmente...";
+        matInput.style.border = "2px solid var(--orange)";
+    }
+
+    if (d && (d.arquivoBase64 || d.link)) {
+        previewBox.style.display = "flex"; 
+        let l = d.arquivoBase64 || d.link;
+
+        if (l.startsWith("http")) {
+            framePreview.src = l;
+        } else if (l.startsWith("data:")) {
+            try {
+                const partes = l.split(',');
+                const tipoMime = partes[0].split(':')[1].split(';')[0];
+                const bstr = atob(partes[1]);
+                const u8arr = new Uint8Array(bstr.length);
+                for (let i = 0; i < bstr.length; i++) u8arr[i] = bstr.charCodeAt(i);
+                const blob = new Blob([u8arr], { type: tipoMime });
+                currentPreviewUrl = URL.createObjectURL(blob);
+                framePreview.src = currentPreviewUrl + "#toolbar=0&navpanes=0";
+            } catch (erro) {
+                console.error("Erro interno ao gerar preview:", erro);
+                framePreview.src = "";
+            }
+        }
+    } else {
+        previewBox.style.display = "none"; 
+        framePreview.src = "";
+    }
+}
+
+function abrirArquivoDoFormulario() {
+    const select = document.getElementById("newPeca");
+    const idx = select.value;
+    if (idx === "") return;
+
+    const desenhos = JSON.parse(localStorage.getItem("desenhos")) || [];
+    const d = desenhos[idx];
+    let l = d.arquivoBase64 || d.link;
+
+    if (!l) return alert("Nenhum arquivo anexado.");
+
+    if (l.startsWith("http")) { window.open(l, '_blank'); return; }
+
+    if (l.startsWith("data:")) {
+        try {
+            const partes = l.split(',');
+            if (partes.length !== 2) return alert("O formato do arquivo é inválido.");
+            const tipoMime = partes[0].split(':')[1].split(';')[0];
+            const bstr = atob(partes[1]);
+            const u8arr = new Uint8Array(bstr.length);
+            for (let i = 0; i < bstr.length; i++) u8arr[i] = bstr.charCodeAt(i);
+            const blob = new Blob([u8arr], { type: tipoMime });
+            const urlBlob = URL.createObjectURL(blob);
+            window.open(urlBlob, '_blank');
+            setTimeout(() => { URL.revokeObjectURL(urlBlob); }, 60000);
+        } catch (erro) {
+            console.error("Erro interno ao abrir arquivo:", erro);
+            alert("Falha ao abrir o arquivo.");
+        }
+    }
+}
+
+function mudarCamposMedida() {
+    const perfil = document.getElementById("perfilMaterial").value;
+    const box = document.getElementById("boxMedidas");
+    
+    let html = `<label>Dimensões de Corte (mm)</label><div class="medidas-grupo">`;
+    
+    if (perfil === "cilindrico") {
+        html += `<input type="number" id="dim1" placeholder="Ø Diâmetro (mm)">
+                 <input type="number" id="dim2" placeholder="Comprimento L (mm)">`;
+    } else if (perfil === "bloco") {
+        html += `<input type="number" id="dim1" placeholder="Larg. W (mm)">
+                 <input type="number" id="dim2" placeholder="Alt. H (mm)">
+                 <input type="number" id="dim3" placeholder="Comp. L (mm)">`;
+    } else if (perfil === "chapa") {
+        html += `<input type="number" id="dim1" placeholder="Espess. E (mm)">
+                 <input type="number" id="dim2" placeholder="Larg. W (mm)">
+                 <input type="number" id="dim3" placeholder="Comp. L (mm)">`;
+    } else if (perfil === "tubo") {
+        html += `<input type="number" id="dim1" placeholder="Ø Ext (mm)">
+                 <input type="number" id="dim2" placeholder="Ø Int (mm)">
+                 <input type="number" id="dim3" placeholder="Comp. L (mm)">`;
+    } else if (perfil === "livre") {
+        html += `<input type="text" id="dimLivre" placeholder="Ex: Sextavado 3/4 x 50mm">`;
+    }
+    
+    html += `</div>`;
+    box.innerHTML = html;
+}
+
+function formatarMedidas() {
+    const perfil = document.getElementById("perfilMaterial").value;
+    
+    if (perfil === "livre") {
+        return document.getElementById("dimLivre").value || "-";
+    }
+
+    const d1 = document.getElementById("dim1") ? document.getElementById("dim1").value : "";
+    const d2 = document.getElementById("dim2") ? document.getElementById("dim2").value : "";
+    const d3 = document.getElementById("dim3") ? document.getElementById("dim3").value : "";
+
+    if (!d1 && !d2) return "-";
+
+    if (perfil === "cilindrico") return `Ø${d1} x ${d2}mm`;
+    if (perfil === "bloco")      return `${d1} x ${d2} x ${d3}mm`;
+    if (perfil === "chapa")      return `Esp. ${d1} x ${d2} x ${d3}mm`;
+    if (perfil === "tubo")       return `Tubo Ø${d1}(ext) / Ø${d2}(int) x ${d3}mm`;
+    
+    return "-";
+}
+
+function salvarDados() { localStorage.setItem("estoque", JSON.stringify(dadosPecas)); }
+
+function abrirArquivoAlmox(idx) {
+    let l = dadosPecas[idx].linkDesenho;
+    if (!l) return alert("Nenhum arquivo anexado.");
+
+    if (l.startsWith("http")) { window.open(l, '_blank'); return; }
+
+    if (l.startsWith("data:")) {
+        try {
+            const partes = l.split(',');
+            if (partes.length !== 2) return alert("O formato do arquivo é inválido.");
+            const tipoMime = partes[0].split(':')[1].split(';')[0];
+            const bstr = atob(partes[1]);
+            const u8arr = new Uint8Array(bstr.length);
+            for (let i = 0; i < bstr.length; i++) u8arr[i] = bstr.charCodeAt(i);
+            const blob = new Blob([u8arr], { type: tipoMime });
+            const urlBlob = URL.createObjectURL(blob);
+            window.open(urlBlob, '_blank');
+            setTimeout(() => { URL.revokeObjectURL(urlBlob); }, 60000);
+        } catch (erro) {
+            console.error("Erro interno ao abrir arquivo:", erro);
+            alert("Falha ao abrir o arquivo.");
+        }
+    }
+}
+
+function renderizarTabela() {
+    const tbody = document.getElementById('tabelaAlmox');
+    tbody.innerHTML = "";
+    const isMobile = window.innerWidth <= 850;
+
+    dadosPecas.slice().reverse().forEach((p, indexOriginal) => {
+        const index = dadosPecas.length - 1 - indexOriginal;
+
+        let btnDesenho = p.linkDesenho 
+            ? `<button onclick="abrirArquivoAlmox(${index})" class="btn-view-eng">🔍 Abrir Projeto</button>` 
+            : `<div style="background:#eee; padding:12px; border-radius:4px; text-align:center; color:#777; font-size:13px; width:100%;">Nenhum Anexo</div>`;
+
+        let classSelectMobile = isMobile ? "select-mobile" : "";
+        let selectStatus = `
+            <select class="sel-${p.status} ${classSelectMobile}" onchange="mudarStatus(this, ${index})">
+                <option value="almoxarifado" ${p.status === 'almoxarifado' ? 'selected' : ''}>Estoque Físico</option>
+                <option value="producao"     ${p.status === 'producao'     ? 'selected' : ''}>Liberado p/ Fábrica</option>
+                <option value="finalizado"   ${p.status === 'finalizado'   ? 'selected' : ''}>Usinado / Baixado</option>
+                <option value="descartado"   ${p.status === 'descartado'   ? 'selected' : ''}>Sucata</option>
+            </select>
+        `;
+
+        if (isMobile) {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>
+                    <div class="card-item">
+                        <div class="card-linha">
+                            <strong>Peça / Projeto:</strong> 
+                            <span class="texto-destaque">${p.nome} <span style="color:var(--orange); font-size:13px;">(Qtd: ${p.qtd})</span></span>
+                        </div>
+                        <div class="card-linha">
+                            <strong>Material Físico:</strong> 
+                            <span>${p.mat}</span>
+                        </div>
+                        <div class="card-linha">
+                            <strong>Dimensões:</strong> 
+                            <span class="dimensao-badge" style="margin-top:4px; display:inline-block;">${p.tam}</span>
+                        </div>
+                        <div class="card-linha">
+                            <strong>Endereço / Posição:</strong> 
+                            <input type="text" class="input-mobile" value="${p.endereco || ""}" placeholder="Ex: Prat. A2" onchange="atualizarEndereco(this.value, ${index})">
+                        </div>
+                        <div class="card-linha">
+                            <strong>Status do Item:</strong> 
+                            <div style="width: 100%; margin-top: 4px;">${selectStatus}</div>
+                        </div>
+                        <div class="card-linha">
+                            <strong>Desenho da Engenharia:</strong> 
+                            <div style="width: 100%; margin-top: 4px;">${btnDesenho}</div>
+                        </div>
+                        <div style="text-align: right; margin-top: 10px; padding-top: 15px;">
+                            <button onclick="deletarLinha(${index})" style="background:none; border:none; color:var(--danger); font-size:15px; font-weight:bold; cursor:pointer;">🗑️ Remover Item</button>
+                        </div>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        } else {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>${p.qtd}</strong></td>
+                <td><strong>${p.nome}</strong></td>
+                <td>${p.mat}</td>
+                <td><span class="dimensao-badge">${p.tam}</span></td>
+                <td>${p.data}</td>
+                <td><small>${p.resp}</small></td>
+                <td style="text-align:center">${btnDesenho}</td>
+                <td><input style="width: 100px; padding: 6px; border: 1px solid #ccc; border-radius: 4px;" value="${p.endereco || ""}" placeholder="Ex: A2" onchange="atualizarEndereco(this.value, ${index})"></td>
+                <td>${selectStatus}</td>
+                <td style="text-align:center"><button onclick="deletarLinha(${index})" style="background:none; border:none; color:red; font-size:16px; cursor:pointer;">🗑️</button></td>
+            `;
+            tbody.appendChild(tr);
+        }
+    });
+}
+
+function atualizarEndereco(valor, index) {
+    dadosPecas[index].endereco = valor;
+    salvarDados();
+}
+
+function mudarStatus(el, index) {
+    dadosPecas[index].status = el.value;
+    el.className = "sel-" + el.value + (window.innerWidth <= 850 ? " select-mobile" : "");
+    salvarDados();
+}
+
+function deletarLinha(index) {
+    if (confirm("Deseja remover este item do estoque?")) {
+        dadosPecas.splice(index, 1);
+        salvarDados();
+        renderizarTabela();
+    }
+}
+
+function adicionarNovaLinha() {
+    const select = document.getElementById('newPeca');
+    const idx = select.value;
+    const mat = document.getElementById('newMat').value;
+    const qtd = document.getElementById('newQtd').value;
+    const dimensaoFormatada = formatarMedidas();
+    
+    if (idx === "" || !mat) return alert("Selecione o projeto e preencha o material!");
+    if (dimensaoFormatada === "-") return alert("Preencha as dimensões de corte do material bruto!");
+
+    const desenhos = JSON.parse(localStorage.getItem("desenhos")) || [];
+    const d = desenhos[idx];
+    const nomeCompleto = `${d.peca} (Rev ${d.rev})`;
+
+    dadosPecas.push({
+        qtd: qtd,
+        nome: nomeCompleto, 
+        mat: mat,
+        tam: dimensaoFormatada,
+        resp: document.getElementById('newResp').value,
+        data: new Date().toLocaleDateString('pt-BR'),
+        status: "almoxarifado", 
+        endereco: "",
+        linkDesenho: d.arquivoBase64 || d.link || ""
+    });
+    
+    salvarDados();
+    renderizarTabela();
+    
+    select.value = "";
+    document.getElementById('newMat').value = "";
+    document.getElementById('newMat').style.border = "1px solid #ddd";
+    document.getElementById('newQtd').value = "1";
+    document.getElementById('perfilMaterial').value = "cilindrico";
+    document.getElementById("previewBox").style.display = "none";
+    document.getElementById("framePreview").src = "";
+
+    if (currentPreviewUrl) {
+        URL.revokeObjectURL(currentPreviewUrl);
+        currentPreviewUrl = null;
+    }
+
+    mudarCamposMedida();
+}
+
+function logout() {
+    if (confirm("Deseja realmente sair do sistema?")) {
+        localStorage.removeItem("usuarioLogado");
+        localStorage.removeItem("nomeUsuarioLogado");
+        window.location.href = "login.html";
+    }
+}
+
+function marcarAbaAtiva() {
+    const paginaAtual = window.location.pathname.split("/").pop() || "home.html";
+    document.querySelectorAll(".nav-links a").forEach(link => {
+        if (link.getAttribute("href") === paginaAtual) {
+            link.classList.add("ativo");
+        }
+    });
+}
+
+
+window.addEventListener("load", () => {
+    marcarAbaAtiva();
+    carregarProjetosEngenharia();
+    mudarCamposMedida(); 
+    renderizarTabela();
+});
+</script>
+</body>
+</html>
